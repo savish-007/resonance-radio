@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resonance Radio — Series LCR Circuit Simulator (Class 12 Physics)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="physics.js"></script>
+  <script defer src="missions.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Identity & Utility Header -->
+    <header class="top-header">
+      <div class="brand-block">
+        <div class="brand-badge" aria-hidden="true">
+          <span class="pulse-dot"></span>
+          <span>LCR • CH 7</span>
+        </div>
+        <div>
+          <h1 class="brand-title">Resonance Radio</h1>
+          <p class="brand-subtitle">
+            Class 12 Physics (Alternating Current) — Tune a Series LCR Circuit to Station Resonance
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnAudio" class="btn btn-ghost" type="button" aria-pressed="false" title="Toggle Radio Static & Carrier Audio">
+          <span id="audioIcon" aria-hidden="true">🔇</span>
+          <span id="audioLabel">Audio: Off</span>
+        </button>
+        <button id="btnFormulas" class="btn btn-accent-outline" type="button" aria-expanded="false" aria-controls="formulaDrawer">
+          <span>∑ Formulas &amp; Units</span>
+        </button>
+        <button id="btnHelp" class="btn btn-ghost" type="button">
+          <span>? How to Play</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Formulas & SI Units Reference Panel -->
+    <section id="formulaDrawer" class="formula-drawer hidden" aria-label="Governing Formulas and SI Units">
+      <div class="drawer-header">
+        <div>
+          <h2>Series LCR Governing Equations &amp; SI Units</h2>
+          <p class="muted-text">All calculations convert kHz → 10³ Hz, μH → 10⁻⁶ H, and pF → 10⁻¹² F before solving in SI units.</p>
+        </div>
+        <button id="btnCloseFormulas" class="btn btn-small btn-ghost" type="button">Close ✕</button>
+      </div>
+
+      <div class="formula-grid">
+        <article class="formula-card">
+          <div class="formula-title">Inductive Reactance</div>
+          <div class="math-expr">
+            <i>X</i><sub>L</sub> = 2π<i>f</i><i>L</i>
+          </div>
+          <div class="formula-live" id="liveFormulaXL">—</div>
+          <div class="formula-units">Units: <i>f</i> (Hz), <i>L</i> (H; 1 μH = 10⁻⁶ H), <i>X</i><sub>L</sub> (Ω)</div>
+        </article>
+
+        <article class="formula-card">
+          <div class="formula-title">Capacitive Reactance</div>
+          <div class="math-expr">
+            <i>X</i><sub>C</sub> =
+            <span class="frac">
+              <span class="num">1</span>
+              <span class="den">2π<i>f</i><i>C</i></span>
+            </span>
+          </div>
+          <div class="formula-live" id="liveFormulaXC">—</div>
+          <div class="formula-units">Units: <i>f</i> (Hz), <i>C</i> (F; 1 pF = 10⁻¹² F), <i>X</i><sub>C</sub> (Ω)</div>
+        </article>
+
+        <article class="formula-card">
+          <div class="formula-title">Circuit Impedance</div>
+          <div class="math-expr">
+            <i>Z</i> = <span class="sqrt">√<span class="radicand"><i>R</i><sup>2</sup> + (<i>X</i><sub>L</sub> − <i>X</i><sub>C</sub>)<sup>2</sup></span></span>
+          </div>
+          <div class="formula-live" id="liveFormulaZ">—</div>
+          <div class="formula-units">At resonance (<i>X</i><sub>L</sub> = <i>X</i><sub>C</sub>), <i>Z</i><sub>min</sub> = <i>R</i> (Ω)</div>
+        </article>
+
+        <article class="formula-card">
+          <div class="formula-title">Resonant Frequency</div>
+          <div class="math-expr">
+            <i>f</i><sub>0</sub> =
+            <span class="frac">
+              <span class="num">1</span>
+              <span class="den">2π<span class="sqrt">√<span class="radicand"><i>L</i><i>C</i></span></span></span>
+            </span>
+          </div>
+          <div class="formula-live" id="liveFormulaF0">—</div>
+          <div class="formula-units">Independent of <i>R</i>; depends only on <i>L</i> and <i>C</i></div>
+        </article>
+
+        <article class="formula-card">
+          <div class="formula-title">RMS Current</div>
+          <div class="math-expr">
+            <i>I</i><sub>rms</sub> =
+            <span class="frac">
+              <span class="num"><i>V</i><sub>rms</sub></span>
+              <span class="den"><i>Z</i></span>
+            </span>
+          </div>
+          <div class="formula-live" id="liveFormulaI">—</div>
+          <div class="formula-units">Units: <i>V</i><sub>rms</sub> (V), <i>Z</i> (Ω), <i>I</i><sub>rms</sub> (A or mA)</div>
+        </article>
+
+        <article class="formula-card">
+          <div class="formula-title">Quality Factor &amp; Bandwidth</div>
+          <div class="math-expr">
+            <i>Q</i> =
+            <span class="frac">
+              <span class="num">1</span>
+              <span class="den"><i>R</i></span>
+            </span>
+            <span class="sqrt">√<span class="radicand"><span class="frac"><span class="num"><i>L</i></span><span class="den"><i>C</i></span></span></span></span>
+            &nbsp;|&nbsp; Δ<i>f</i> =
+            <span class="frac">
+              <span class="num"><i>f</i><sub>0</sub></span>
+              <span class="den"><i>Q</i></span>
+            </span>
+          </div>
+          <div class="formula-live" id="liveFormulaQ">—</div>
+          <div class="formula-units">Higher <i>Q</i> → narrower Δ<i>f</i> → sharper selectivity</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Mission Progression Bar -->
+    <nav class="mission-nav" aria-label="Missions and Lab Sandbox">
+      <div id="missionTabs" class="mission-tabs"></div>
+      <div class="mission-progress-pill">
+        <span>Cleared:</span>
+        <strong id="clearedCount">0 / 4</strong>
+      </div>
+    </nav>
+
+    <!-- Active Mission Briefing Strip -->
+    <section class="mission-banner" aria-live="polite">
+      <div class="mission-banner-main">
+        <div class="mission-tags">
+          <span id="missionTag" class="tag tag-concept">Concept</span>
+          <span id="missionTargetBadge" class="tag tag-target">Target: 710 kHz</span>
+          <span id="missionSirBadge" class="tag tag-warn hidden">Min SIR: 4.5×</span>
+        </div>
+        <h2 id="missionTitle" class="mission-title">Mission 1</h2>
+        <p id="missionBrief" class="mission-brief"></p>
+      </div>
+      <div class="clarity-meter-box">
+        <div class="clarity-label-row">
+          <span>Signal Clarity</span>
+          <strong id="clarityPct">0%</strong>
+        </div>
+        <div class="clarity-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="clarityBarWrap">
+          <div id="clarityBar" class="clarity-fill"></div>
+        </div>
+        <div id="sirReadout" class="sir-subtext">Tune f₀ to match station</div>
+      </div>
+    </section>
+
+    <!-- Main Lab Workspace Grid -->
+    <main class="lab-grid">
+      <!-- Left Column: Oscilloscope Curve + Tuning Scale -->
+      <section class="panel oscilloscope-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Resonance Curve: <i>I</i><sub>rms</sub> vs Frequency (<i>f</i>)</h2>
+            <p class="panel-sub">Hover or drag across the graph to probe <i>X</i><sub>L</sub>, <i>X</i><sub>C</sub>, and <i>Z</i> at any frequency</p>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><i class="swatch swatch-curve"></i><i>I</i><sub>rms</sub>(<i>f</i>)</span>
+            <span class="legend-item"><i class="swatch swatch-f0"></i>Peak <i>f</i><sub>0</sub></span>
+            <span class="legend-item"><i class="swatch swatch-target"></i>Station</span>
+            <span class="legend-item hidden" id="legendInterferer"><i class="swatch swatch-int"></i>Interferer</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="curveCanvas" aria-label="Series LCR Resonance Current versus Frequency Graph"></canvas>
+          <div id="probeTooltip" class="probe-tooltip hidden"></div>
+        </div>
+
+        <!-- Analog Radio Dial Strip -->
+        <div class="radio-dial-box">
+          <div class="dial-header">
+            <span class="dial-label">AM Receiver Band (500 – 1600 kHz)</span>
+            <span class="dial-readout">
+              Tuned <i>f</i><sub>0</sub> = <strong id="dialF0">549.2 kHz</strong>
+              <span id="dialDelta" class="dial-delta"></span>
+            </span>
+          </div>
+          <div class="dial-track" id="dialTrack">
+            <div class="dial-ticks" id="dialTicks"></div>
+            <div class="dial-bw-band" id="dialBwBand" title="-3 dB Bandwidth Δf"></div>
+            <div class="dial-interferers" id="dialInterferers"></div>
+            <div class="dial-target-pin" id="dialTargetPin">
+              <span class="pin-cap">STATION</span>
+            </div>
+            <div class="dial-needle" id="dialNeedle">
+              <span class="needle-head">f₀</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Controls, Schematic, Telemetry & Diagnostic Feedback -->
+      <section class="right-column">
+        <!-- Control Deck -->
+        <div class="panel controls-panel">
+          <div class="panel-header">
+            <h2>Circuit Tuning Deck</h2>
+            <span class="source-badge">AC Source: <i>V</i><sub>rms</sub> = 10.0 V</span>
+          </div>
+
+          <!-- Sandbox-only Driving Frequency Control -->
+          <div class="control-row hidden" id="controlRowF">
+            <div class="control-meta">
+              <label for="sliderF">
+                <strong>Signal Frequency (<i>f</i>)</strong>
+                <span class="unit-pill">kHz</span>
+              </label>
+              <span class="val-display" id="valF">1000 kHz</span>
+            </div>
+            <div class="slider-group">
+              <button class="nudge-btn" type="button" data-param="F" data-delta="-5" aria-label="Decrease frequency">−</button>
+              <input id="sliderF" type="range" min="500" max="1600" step="5" value="1000" />
+              <button class="nudge-btn" type="button" data-param="F" data-delta="5" aria-label="Increase frequency">+</button>
+            </div>
+          </div>
+
+          <!-- Inductance L -->
+          <div class="control-row" id="controlRowL">
+            <div class="control-meta">
+              <label for="sliderL">
+                <strong>Inductance (<i>L</i>)</strong>
+                <span class="unit-pill">μH</span>
+                <span class="lock-pill hidden" id="lockL">FIXED</span>
+              </label>
+              <span class="val-display" id="valL">200 μH</span>
+            </div>
+            <div class="slider-group">
+              <button class="nudge-btn" type="button" data-param="L" data-delta="-1" aria-label="Decrease inductance">−</button>
+              <input id="sliderL" type="range" min="100" max="360" step="1" value="200" />
+              <button class="nudge-btn" type="button" data-param="L" data-delta="1" aria-label="Increase inductance">+</button>
+            </div>
+          </div>
+
+          <!-- Capacitance C -->
+          <div class="control-row" id="controlRowC">
+            <div class="control-meta">
+              <label for="sliderC">
+                <strong>Capacitance (<i>C</i>)</strong>
+                <span class="unit-pill">pF</span>
+                <span class="lock-pill hidden" id="lockC">FIXED</span>
+              </label>
+              <span class="val-display" id="valC">420 pF</span>
+            </div>
+            <div class="slider-group">
+              <button class="nudge-btn" type="button" data-param="C" data-delta="-1" aria-label="Decrease capacitance">−</button>
+              <input id="sliderC" type="range" min="40" max="500" step="1" value="420" />
+              <button class="nudge-btn" type="button" data-param="C" data-delta="1" aria-label="Increase capacitance">+</button>
+            </div>
+          </div>
+
+          <!-- Resistance R -->
+          <div class="control-row" id="controlRowR">
+            <div class="control-meta">
+              <label for="sliderR">
+                <strong>Resistance (<i>R</i>)</strong>
+                <span class="unit-pill">Ω</span>
+                <span class="lock-pill hidden" id="lockR">FIXED</span>
+              </label>
+              <span class="val-display" id="valR">25 Ω</span>
+            </div>
+            <div class="slider-group">
+              <button class="nudge-btn" type="button" data-param="R" data-delta="-1" aria-label="Decrease resistance">−</button>
+              <input id="sliderR" type="range" min="5" max="120" step="1" value="25" />
+              <button class="nudge-btn" type="button" data-param="R" data-delta="1" aria-label="Increase resistance">+</button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="btnLock" class="btn btn-primary" type="button">
+              <span>📡 Lock Station</span>
+            </button>
+            <button id="btnReset" class="btn btn-ghost" type="button">
+              <span>↺ Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Circuit Schematic & Telemetry -->
+        <div class="panel telemetry-panel">
+          <div class="panel-header">
+            <h2>Live Circuit State at <span id="evalFreqLabel">710 kHz</span></h2>
+            <span id="regimePill" class="regime-pill regime-inductive">INDUCTIVE</span>
+          </div>
+
+          <!-- Compact SVG Series LCR Schematic -->
+          <div class="schematic-wrap">
+            <svg viewBox="0 0 460 110" class="lcr-svg" role="img" aria-label="Series LCR circuit schematic">
+              <!-- Loop wire -->
+              <rect x="34" y="24" width="392" height="62" rx="10" class="wire-base" />
+              <rect id="wirePulse" x="34" y="24" width="392" height="62" rx="10" class="wire-flow" />
+
+              <!-- AC Source on left -->
+              <circle cx="34" cy="55" r="17" class="comp-circle" />
+              <path d="M24 55 Q29 46 34 55 T44 55" class="comp-stroke" />
+              <text x="34" y="99" text-anchor="middle" class="svg-label">10 V AC</text>
+
+              <!-- Resistor R -->
+              <rect x="92" y="12" width="76" height="24" rx="4" class="comp-mask" />
+              <polyline points="94,24 102,15 110,33 118,15 126,33 134,15 142,33 150,15 158,33 166,24" class="comp-stroke stroke-r" />
+              <text id="svgLabelR" x="130" y="52" text-anchor="middle" class="svg-val val-r">R = 25 Ω</text>
+
+              <!-- Inductor L -->
+              <rect x="200" y="10" width="84" height="26" rx="4" class="comp-mask" />
+              <path d="M202,24 A9,9 0 0,1 220,24 A9,9 0 0,1 238,24 A9,9 0 0,1 256,24 A9,9 0 0,1 274,24" class="comp-stroke stroke-l" />
+              <text id="svgLabelL" x="238" y="52" text-anchor="middle" class="svg-val val-l">L = 200 μH</text>
+
+              <!-- Capacitor C -->
+              <rect x="322" y="10" width="44" height="28" rx="4" class="comp-mask" />
+              <line x1="337" y1="11" x2="337" y2="37" class="comp-stroke stroke-c" />
+              <line x1="351" y1="11" x2="351" y2="37" class="comp-stroke stroke-c" />
+              <text id="svgLabelC" x="344" y="52" text-anchor="middle" class="svg-val val-c">C = 420 pF</text>
+
+              <!-- Bottom Current Badge -->
+              <rect x="172" y="74" width="116" height="24" rx="12" class="current-pill-bg" />
+              <text id="svgLabelI" x="230" y="90" text-anchor="middle" class="svg-current">I = 23.1 mA</text>
+            </svg>
+          </div>
+
+          <!-- 6-Metric Live Grid -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-k"><i>X</i><sub>L</sub> = 2π<i>fL</i></span>
+              <strong class="metric-v" id="metXL">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-k"><i>X</i><sub>C</sub> = 1/(2π<i>fC</i>)</span>
+              <strong class="metric-v" id="metXC">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-k">Impedance <i>Z</i></span>
+              <strong class="metric-v" id="metZ">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-k">Current <i>I</i><sub>rms</sub></span>
+              <strong class="metric-v highlight-i" id="metI">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-k">Quality Factor <i>Q</i></span>
+              <strong class="metric-v" id="metQ">—</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-k">Bandwidth Δ<i>f</i></span>
+              <strong class="metric-v" id="metBW">—</strong>
+            </div>
+          </div>
+
+          <!-- Reactance Balance Bar -->
+          <div class="balance-box">
+            <div class="balance-labels">
+              <span>Capacitive (<i>X</i><sub>C</sub> &gt; <i>X</i><sub>L</sub>)</span>
+              <span id="phaseReadout">Phase φ = 0°</span>
+              <span>Inductive (<i>X</i><sub>L</sub> &gt; <i>X</i><sub>C</sub>)</span>
+            </div>
+            <div class="balance-track">
+              <div class="balance-center-line"></div>
+              <div id="balanceMarker" class="balance-marker"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diagnostic Conceptual Feedback -->
+        <div id="diagnosticPanel" class="panel diagnostic-panel diag-tuning" aria-live="polite">
+          <div class="diag-top">
+            <span id="diagBadge" class="diag-badge">INDUCTIVE (X_L &gt; X_C)</span>
+            <span id="diagF0Small" class="diag-f0">f₀ = — kHz</span>
+          </div>
+          <h3 id="diagHeadline" class="diag-headline">Analyzing circuit...</h3>
+          <p id="diagExplanation" class="diag-body"></p>
+          <p id="diagHint" class="diag-hint"></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Formula Strip -->
+    <footer class="bottom-strip">
+      <span><strong>Key Rule:</strong> Below <i>f</i><sub>0</sub> → Capacitive (<i>X</i><sub>C</sub> &gt; <i>X</i><sub>L</sub>) • At <i>f</i> = <i>f</i><sub>0</sub> → <i>X</i><sub>L</sub> = <i>X</i><sub>C</sub>, <i>Z</i> = <i>R</i> (Peak <i>I</i><sub>rms</sub>) • Above <i>f</i><sub>0</sub> → Inductive (<i>X</i><sub>L</sub> &gt; <i>X</i><sub>C</sub>)</span>
+      <span>Changing <i>R</i> scales peak height &amp; sharpness (<i>Q</i>) without shifting <i>f</i><sub>0</sub>.</span>
+    </footer>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="helpTitle">How to Play — Resonance Radio</h2>
+        <button id="btnCloseHelp" class="btn btn-small btn-ghost" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          In an AM radio receiver, a series <strong>LCR circuit</strong> selects one station out of many by resonating at that station's carrier frequency <strong><i>f</i><sub>0</sub></strong>.
+        </p>
+        <ol class="guide-steps">
+          <li><strong>Match the Station Frequency:</strong> Adjust Inductance (<i>L</i>) and/or Capacitance (<i>C</i>) so <i>f</i><sub>0</sub> = 1/(2π√<i>LC</i>) matches the target station. At resonance, <i>X</i><sub>L</sub> = <i>X</i><sub>C</sub>, impedance drops to its minimum (<i>Z</i> = <i>R</i>), and current <i>I</i><sub>rms</sub> peaks!</li>
+          <li><strong>Read the Diagnostic Feedback:</strong> If <i>X</i><sub>L</sub> &gt; <i>X</i><sub>C</sub> at the station frequency, the circuit is <em>inductive</em> (your <i>f</i><sub>0</sub> is too low). If <i>X</i><sub>C</sub> &gt; <i>X</i><sub>L</sub>, it is <em>capacitive</em> (your <i>f</i><sub>0</sub> is too high).</li>
+          <li><strong>Isolate From Interference (Missions 3 &amp; 4):</strong> Lower Resistance (<i>R</i>) to increase Quality Factor <i>Q</i> and narrow bandwidth Δ<i>f</i> = <i>f</i><sub>0</sub>/<i>Q</i> — notice <i>R</i> sharpens the peak without moving <i>f</i><sub>0</sub>!</li>
+          <li><strong>Lock the Station:</strong> Once Signal Clarity is locked in, click <strong>📡 Lock Station</strong> to advance.</li>
+        </ol>
+      </div>
+      <div class="modal-footer">
+        <button id="btnStartPlaying" class="btn btn-primary" type="button">Start Tuning</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete / Campaign Victory Modal -->
+  <div id="victoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="victoryTitle">Station Locked!</h2>
+        <button id="btnCloseVictory" class="btn btn-small btn-ghost" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="victorySummary" class="victory-summary"></p>
+        <div id="victoryStats" class="victory-stats"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnStayHere" class="btn btn-ghost" type="button">Inspect Circuit</button>
+        <button id="btnNextMission" class="btn btn-primary" type="button">Next Mission →</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
